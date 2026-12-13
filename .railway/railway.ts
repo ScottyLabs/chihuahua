@@ -2,7 +2,7 @@ import { defineRailway, github, postgres, preserve, project, service, volume } f
 
 export default defineRailway(() => {
   const Chihuahua = github("scottylabs/chihuahua", {
-    branch: "demo",
+    branch: "main",
     checkSuites: false,
   });
 
