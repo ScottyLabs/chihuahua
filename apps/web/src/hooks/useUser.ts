@@ -1,4 +1,4 @@
-import type { User } from "@scottystack/access-control";
+import type { User } from "@chihuahua/access-control";
 
 import { useSession } from "@/lib/authClient";
 

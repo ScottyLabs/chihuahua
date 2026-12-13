@@ -1,5 +1,5 @@
 {
-  "name": "ScottyStack",
+  "name": "Chihuahua",
   "dockerComposeFile": "./docker-compose.yml",
   "service": "dev",
   "workspaceFolder": "/workspace",

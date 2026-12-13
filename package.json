@@ -1,5 +1,5 @@
 {
-  "name": "scottystack",
+  "name": "chihuahua",
   "version": "0.0.0",
   "commitlint": {
     "extends": [
@@ -7,12 +7,12 @@
     ]
   },
   "devDependencies": {
+    "@chihuahua/db": "workspace:*",
     "@commitlint/cli": "^20.3.1",
     "@commitlint/config-conventional": "^21.2.0",
     "@electric-sql/pglite": "^0.5.5",
     "@electric-sql/pglite-socket": "^0.2.8",
     "@playwright/test": "^1.62.1",
-    "@scottystack/db": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "markdownlint-cli2": "^0.23.2",
     "railway": "^3.11.0",

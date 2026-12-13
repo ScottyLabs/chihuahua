@@ -1,8 +1,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { account, user } from "@chihuahua/db/schema";
 import { PGlite } from "@electric-sql/pglite";
-import { account, user } from "@scottystack/db/schema";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";

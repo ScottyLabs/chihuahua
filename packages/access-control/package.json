@@ -1,5 +1,5 @@
 {
-  "name": "@scottystack/access-control",
+  "name": "@chihuahua/access-control",
   "version": "0.0.0",
   "dependencies": {
     "@casl/ability": "^7.0.1",

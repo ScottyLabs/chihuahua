@@ -1,4 +1,4 @@
-import { createDb } from "@scottystack/db";
+import { createDb } from "@chihuahua/db";
 
 import { env } from "../env.ts";
 
