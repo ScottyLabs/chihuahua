@@ -1,26 +1,32 @@
-# The flow of app usage
+# Chihuahua (Prize Form Manager) flow of app usage
 
-This document lays out the main flows of the app, and what it needs to do.
+This document lays out the main flow of the app and what it needs to do.
 
-Note all URLs should be relative to the `BASE_URL` environment variable, which is `/` if not
-defined.
+The server only manages organizer-side processes during events, namely emails, prizes,
+invitations, and access. No winner answers or documents are handled by the server and all answers
+stay on the recipient's device.
 
-Admins will authenticate at `/admin/login` before accessing any admin things.
+This app requires JavaScript.
 
-## 0. (deployment) Admins set event name
+## 0. (deployment) Configure current event
 
-The `EVENT_NAME` environment variable will be set to something like `"ScottyLabs TartanHacks 2027"`.
+At deployment, configure the event name (e.g. `"ScottyLabs TartanHacks 2027"`) and the organizer password.
 
-## 0.5. Admin gives Google access
+## 0.5. Organizers sign in
 
-There should be a special page `/config/authenticate`, blocked behind admin authentication,
-which lets the user give the app Google permission to edit the drive and files within it.
+Organizers sign in at `/admin/login` with the shared organizer password before managing prizes,
+winners, or invitations.
 
-## 1. Admins configure prizes
+## 1. Organizers configure prizes
 
-These will be managed via a page `/admin/prizes`.
-They will include the name and the monetary value as a `Decimal`
-(note: internal representation is not a `float` because we are working with money).
+Organizers add prizes manually or by uploading a sheet in `.csv` form. Each prize has a name and a
+monetary value in US dollars.
+
+Uploading a spreadsheet will not override any existing prizes. No two prizes can share a name.
+
+Prizes can be removed by deleting them. Organizers will be prompted before deleting any prize. Any affected recipients will be displayed.
+
+Edits to prize amounts can be made from that prize's winner view.
 
 ### Prize spreadsheet format
 
@@ -30,35 +36,37 @@ Prize details can be uploaded in bulk using a `.csv` of the form
 |----------------------|--------------|
 | Awesome prize        | 1000.00      |
 | Awesomer prize       | 5000         |
-| Oddly specific prize | 420.69       |
+| Oddly specific prize | 460.29       |
 
 All units are assumed to be USD. `1000.00` is $1000 US dollars.
-Prize amounts *may* get stripped up `$` characters if the implementers are feeling like handling
-errors that day.
 
-## 2. Admins add winner details
+## 2. Organizers add winner details
 
-These will be input via a page `/admin/winners`, either manually or via a spreadsheet upload.
-These will include an email and a list of the prizes won by that person.
+Organizers either set winners manually or by uploading a sheet in `.csv` form.
+
+### Selecting Manually
+
+Select any prize to open its list of winners. Add all recipients' emails. All info is
+automatically saved upon exiting winner view.
+
+Winner email information can be edited, but this will not delete sent emails.
 
 ### Spreadsheet format
 
-There are two formats supported, because I'm not sure which will be easier.
+There are two supported formats when uploading a sheet.
 
-#### Emails And Prizes
+#### Emails and Prizes
 
 One `.csv` will be uploaded in the format.
 
-| Recipient email                                             | Prize name              |
-|-------------------------------------------------------------|-------------------------|
-| khaled@djkhaled.com                                         | Grammy                  |
-| fhcc@phys.cam.ac.uk, jdw@phys.cam.ac.uk, mauricew@kings.edu | Nobel Prize In Medicine |
-| albert.einstein@ipi.ch                                      | Nobel Prize In Physics  |
-| khaled@djkhaled.com                                         | "Another one"           |
+| Recipient email                                               | Prize name              |
+|---------------------------------------------------------------|-------------------------|
+| khaled@djkhaled.com                                           | Grammy                  |
+| "fhcc@phys.cam.ac.uk, jdw@phys.cam.ac.uk, mauricew@kings.edu" | Nobel Prize In Medicine |
+| albert.einstein@ipi.ch                                        | Nobel Prize In Physics  |
+| khaled@djkhaled.com                                           | "Another one"           |
 
-The system will, with whatever degree of fuzzing the implementers feel like doing
-but that should never result in incorrect matches, try to match prize name to prize id.
-If it fails, it will error with a specific list of errors in the format.
+Attempting to upload any unconfigured prizes will result in an error in the following format.
 
 | Unknown Prize Name     | Affected emails                          |
 |------------------------|------------------------------------------|
@@ -68,28 +76,23 @@ If it fails, it will error with a specific list of errors in the format.
 | Fsirt place            | bob@hotmail.com, joe@yahoo.com           |
 
 Prizes that do match should succeed.
-To aid in the ease of working with this, if a duplicate is uploaded
+If a duplicate is uploaded
 (e.g. `twoods@masters.com` already won the Green Jacket prize, but is uploaded again as an entry),
-it will only be reported as a duplicates count that was ignored and will not error.
+it will only be reported as a count of ignored duplicates and will not error.
 
-Alternatively, the input table can instead have a "Prize ID" column.
-If this column is included, it will be used instead of the name to match to the prizes.
-If a prize ID does not exist, it will be reported in the same format.
-If a "Prize name" column is included, it should not be used as a fallback.
-
-#### Emails, Teams, And Prizes
+#### Emails, Teams, and Prizes
 
 Alternatively, two spreadsheets can be uploaded.
 
 One maps emails to teams.
 
-| Team name      | Member emails               |
-|----------------|-----------------------------|
-| RedBull Racing | pierre@rbr.com, max@rbr.com |
-| Owl City       | adam.young@gmail.com        |
-| RedBull Racing | alex@rbr.com                |
+| Team name      | Member emails                 |
+|----------------|-------------------------------|
+| RedBull Racing | "pierre@rbr.com, max@rbr.com" |
+| Owl City       | adam.young@gmail.com          |
+| RedBull Racing | alex@rbr.com                  |
 
-And the other maps teams to prizes. This should only allow 1-to-1 mappings, and no duplicates.
+And the other maps teams to prizes. Teams can win multiple prizes and prizes can be assigned to multiple teams.
 
 | Team name      | Prize name                 |
 |----------------|----------------------------|
@@ -98,7 +101,7 @@ And the other maps teams to prizes. This should only allow 1-to-1 mappings, and 
 | RedBull Racing | Constructors' Championship |
 
 If a team is mapped to a prize but that team does not exist,
-a warning is given for that specific one, other correct uploaded rows should succeed.
+a warning is given for that specific one, and other correct uploaded rows should succeed.
 It is acceptable to have teams listed that do not win anything.
 If an email has already been mapped to a prize, it is reported as a duplicate, but accepted, just
 like previously.
@@ -106,60 +109,113 @@ like previously.
 Prize names that cannot be mapped are reported the same way as in
 the [other format](#emails-and-prizes).
 
-As above, the "Prize ID" column can be given, behaving the same way as in
-the [other format](#emails-and-prizes).
+In lieu of prize names, a prize's ID can be substituted.
 
-## 3. Admins choose to send emails
+## 3. Organizers choose to send emails
 
-This will send an individualized email to every email that won a prize
-with a personalized link (`/form/{some-unique-id}`) to open a portal where the winner can enter
+Organizers will be prompted to send emails when selecting "Send All" at the bottom of the event's prize table.
+
+This will send an individualized email to every recipient who won a prize
+with a personalized link (`/form#invite=...`) and a code usable on the main page to enter
 their details.
 
-They should also be able to individually select people to send emails to,
-and see a timestamp of when an email was last sent to a winner.
+Organizers can also individually select people to send emails to by selecting a prize and selecting "Send Email" next to a winner's email. Organizers can see a timestamp next to each winner showing when an email was last sent to them or if an error has occurred in sending. Organizers can also suspend a recipient, revoking all current invitations and sessions provided to them (such as in the case of prize revocation).
+
+Recipients do not create server accounts.
 
 ## 4. Winners fill out details
 
-The link in their email takes them a form specifically for them.
-Upon clicking[^1], it should, if not already created,
+The link in their email takes them to a form specifically for them.
+Once authenticated, they will be able to enter their details.
 
-1. create the Google Drive folder
-2. create the backing spreadsheet within it
-3. share the folder with the person
+A new draft requires a password used only to protect the local answers. This password is separate from the invitation code and is never sent to the server.
 
-It should load the data from the spreadsheet (never from the DB copy)[^2] to populate the form with
-existing data
-(that is the backing source if people need to come back to their responses).
+The form has multiple steps and a progress indicator, branching based on previous answers. Sensitive inputs, such as SSNs, are masked on screen. Legal names, addresses, and phone numbers also stay local and are used to fill downloaded documents, including any payment-request form.
 
-Winners can save their changes, which will both store an immediate copy in the database
-(to allow for faster saving and some level of resilience in case of Google Drive issues),
-and queue work on a full sync to the backing Google Sheet.
+Changes are automatically saved in encrypted browser storage, with visible save status. Returning to the same browser detects the existing draft and prompts for its password.
 
-[^1]: The reasoning behind waiting until now is that it serves as a way to verify the email is valid
-before needing to share.
+Recipients can also download an encrypted backup and import it in another browser or device. Importing a backup reads it locally; it does not upload it to the server.
 
-[^2]: Yes, it will be slow to load the page. No, I don't think it's worth adding complex cache
-invalidation.
-I suppose you could check the last updated time on the sheet, but honestly Google will send
-you that timestamp and all the data in about the same amount of time.
+Recipients can lock their draft or delete its saved browser copy. If they forget the password, the app cannot recover their answers; they must start over. Clearing browser storage loses the draft unless an encrypted backup exists. An invitation resend does not recover a draft password.
 
-## 5. Winners submit their details
+## 4.5. Question Flow
 
-The server fills the correct PDFs out for them and uploads them to the Drive folder.
-Hopefully their forms get done faster and with fewer back-and-forths for errors.
+Winners will be directed to a page with several questions. After completing all required fields on a page, they can move onto the next page. Upcoming pages may differ based on inputs on the previous page.
 
-## BONUS: 6. Winners update their forms where errors were made
+### Page 1
 
-I really hope this isn't needed. Let's not implement this functionality for now,
-and only come back to it if it's determined we need it.
+- First name
+- Last name
+- Initials
+- Middle name, if it appears on legal documents
+- Date of birth
+- Andrew ID, if applicable
+- Email
+- US address
+  - Address line 1
+  - Address line 2
+  - City
+  - State
+  - ZIP code
+- Mailing address, if different from the US address
+  - Address line 1
+  - Address line 2
+  - City
+  - State
+  - ZIP code
+  - Country
+- Phone number
+- Have you been employed by CMU within the last six months (e.g., as a TA)? Yes/No
+  - If no, are you currently employed? Yes/No
+    - If yes, who is your employer?
+- Are you a US citizen? Yes/No
+  - If yes, what is your Social Security number?
 
-The form should continue syncing to the sheet in the same way, and create a new version of the
-filled documents
-(read: *update*[^3], NOT delete and recreate;
-see [revisions docs](https://developers.google.com/workspace/drive/api/guides/manage-revisions) for
-more).
+### Page 2
 
-[^3]: The fascination with this is because we can view old versions.
-Since Google is willing to store everything forever (basically),
-we never lose data due to a mistake. The sheet changes are tracked,
-the document revisions are tracked, and it's all undoable if needed.
+Shown only to recipients who are not US citizens and have not been employed by CMU within the last six months.
+
+- Country of citizenship
+- Permanent residence address
+  - Street address
+  - City or town, state or province
+  - Postal code, if applicable
+  - Country
+- Social Security number (SSN)
+- Individual taxpayer identification number (ITIN)
+- Foreign tax identification number (FTIN)
+- Passport issuing country
+- Passport number
+- Passport expiration date
+- Visa number
+- Has your tax residency ended? If yes, when?
+- Purpose of visit
+- Immigration status
+- Immigration status start date
+- Date of entry to the US
+- Immigration status end date
+
+### Page 3
+
+- Signature (drawn, with the option to type it instead)
+- Date
+
+## 5. Winners download and submit their documents
+
+The app checks that the recipient still has access, refreshes their prize details, and downloads the PDF templates. It fills the applicable documents in the browser and downloads a ZIP to the recipient's computer. Answers and completed PDFs never go to this app's server.
+
+Recipients then email their ZIP to the relevant organizer to begin the submission process.
+
+Organizers first ensure that the forms are correct, belong to the intended recipient, and have the correct prize amounts.
+
+If corrections are needed, organizers reply to the recipient with the changes needed.
+
+Generated documents, including any organizer signature already present in a template, do not replace that review.
+
+## 6. Winners return for corrections
+
+Recipients can unlock and edit their locally saved draft or imported backup, including after server access is revoked. Generating another set of PDFs requires an internet connection and active authorization. Recipients submit corrected documents via email.
+
+## 7. Organizers submit winner documents
+
+Once approved, organizers manually add documents to the winner's folder.
