@@ -8,7 +8,7 @@
   },
   "devDependencies": {
     "@chihuahua/db": "workspace:*",
-    "@commitlint/cli": "^20.3.1",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@electric-sql/pglite": "^0.5.5",
     "@electric-sql/pglite-socket": "^0.2.8",
@@ -34,6 +34,7 @@
     "check": "vp check && turbo run test && bun run test:e2e",
     "check:fix": "vp check --fix",
     "dev": "turbo run dev",
+    "dev:local": "bun run build:api && bun scripts/dev-local.ts",
     "format": "vp fmt --check .",
     "format:fix": "vp fmt .",
     "lint": "vp lint .",

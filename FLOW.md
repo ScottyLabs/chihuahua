@@ -1,5 +1,8 @@
 # Chihuahua (Prize Form Manager) flow of app usage
 
+<!-- The example emails below are plain text, not links. -->
+<!-- markdownlint-disable MD034 -->
+
 This document lays out the main flow of the app and what it needs to do.
 
 The server only manages organizer-side processes during events, namely emails, prizes,
@@ -33,7 +36,7 @@ Edits to prize amounts can be made from that prize's winner view.
 Prize details can be uploaded in bulk using a `.csv` of the form
 
 | Prize name           | Prize amount |
-|----------------------|--------------|
+| -------------------- | ------------ |
 | Awesome prize        | 1000.00      |
 | Awesomer prize       | 5000         |
 | Oddly specific prize | 460.29       |
@@ -60,7 +63,7 @@ There are two supported formats when uploading a sheet.
 One `.csv` will be uploaded in the format.
 
 | Recipient email                                               | Prize name              |
-|---------------------------------------------------------------|-------------------------|
+| ------------------------------------------------------------- | ----------------------- |
 | khaled@djkhaled.com                                           | Grammy                  |
 | "fhcc@phys.cam.ac.uk, jdw@phys.cam.ac.uk, mauricew@kings.edu" | Nobel Prize In Medicine |
 | albert.einstein@ipi.ch                                        | Nobel Prize In Physics  |
@@ -69,7 +72,7 @@ One `.csv` will be uploaded in the format.
 Attempting to upload any unconfigured prizes will result in an error in the following format.
 
 | Unknown Prize Name     | Affected emails                          |
-|------------------------|------------------------------------------|
+| ---------------------- | ---------------------------------------- |
 | 2nd Place Jacket       | cdimarco@masters.com                     |
 | Zeroeth place          | dolivaw@robts.com, greventlov@robots.com |
 | Posthumous Nobel Prize | rosalindf@kings.edu                      |
@@ -87,7 +90,7 @@ Alternatively, two spreadsheets can be uploaded.
 One maps emails to teams.
 
 | Team name      | Member emails                 |
-|----------------|-------------------------------|
+| -------------- | ----------------------------- |
 | RedBull Racing | "pierre@rbr.com, max@rbr.com" |
 | Owl City       | adam.young@gmail.com          |
 | RedBull Racing | alex@rbr.com                  |
@@ -95,7 +98,7 @@ One maps emails to teams.
 And the other maps teams to prizes. Teams can win multiple prizes and prizes can be assigned to multiple teams.
 
 | Team name      | Prize name                 |
-|----------------|----------------------------|
+| -------------- | -------------------------- |
 | RedBull Racing | Drivers' Championship      |
 | Owl City       | Platinum                   |
 | RedBull Racing | Constructors' Championship |

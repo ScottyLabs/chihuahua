@@ -5,6 +5,10 @@ node_modules/
 
 # Local env files
 .env*
+!.env.example
+
+# Local database for `bun run dev:local`
+.pglite/
 
 # Cache
 .turbo/
