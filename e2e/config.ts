@@ -16,6 +16,7 @@ export const stackEnv = {
   BETTER_AUTH_URL: WEB_URL,
   BETTER_AUTH_SECRET,
   ADMIN_GROUP,
+  EVENT_NAME: "E2E Event",
   ALLOWED_ORIGINS_REGEX: `^https?://localhost:${WEB_PORT}$`,
   AUTH_ISSUER: "https://auth.example.com",
   AUTH_CLIENT_ID: "e2e-client",

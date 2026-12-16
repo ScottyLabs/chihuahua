@@ -21,7 +21,7 @@ bun run dev:local
 The web app runs at <http://localhost:3000> and the API at <http://localhost:8080>. Data is saved in
 `.pglite/`; stop the app and delete that folder to start fresh.
 
-To open the admin dashboard, go to <http://localhost:8081>. It signs you in as a fake admin and only
+To open the admin pages, go to <http://localhost:8081>. It signs you in as a fake admin and only
 exists while `dev:local` is running.
 
 The Sign In button does not work until `AUTH_CLIENT_ID` and `AUTH_CLIENT_SECRET` in `.env` are replaced with

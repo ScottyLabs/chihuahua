@@ -84,7 +84,7 @@ export function startDevLogin(pglite: PGlite, port: number) {
         // Browsers share `localhost` cookies across ports, so the API receives this one too.
         response.writeHead(302, {
           "Set-Cookie": `better-auth.session_token=${value}; Path=/; HttpOnly; SameSite=Lax`,
-          Location: new URL("/dashboard", webUrl).href,
+          Location: webUrl,
         });
         response.end();
       })

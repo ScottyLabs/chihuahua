@@ -8,6 +8,20 @@
       "when": 1788578793739,
       "tag": "0000_aromatic_madrox",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797452126005,
+      "tag": "0001_add_prize",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797453196099,
+      "tag": "0002_add_winner",
+      "breakpoints": true
     }
   ]
 }

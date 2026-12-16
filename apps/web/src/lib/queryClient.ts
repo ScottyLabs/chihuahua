@@ -9,7 +9,10 @@ export function getQueryClient() {
     }),
     // https://tanstack.com/query/v4/docs/reference/MutationCache#global-callbacks
     mutationCache: new MutationCache({
-      onError: (err) => handleError(err),
+      onError: (err, _variables, _context, mutation) => {
+        // Forms that show the error next to the input do not need a toast too.
+        if (!mutation.meta?.["showsOwnError"]) handleError(err);
+      },
     }),
   });
 }

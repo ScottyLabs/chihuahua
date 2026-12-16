@@ -1,4 +1,4 @@
-import { account, session, user } from "@chihuahua/db/schema";
+import { account, prize, session, user } from "@chihuahua/db/schema";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
@@ -23,7 +23,9 @@ export const adminUser = {
 };
 
 export async function resetDb() {
-  await db.execute(sql`TRUNCATE TABLE "session", "account", "verification", "user" CASCADE`);
+  await db.execute(
+    sql`TRUNCATE TABLE "session", "account", "verification", "user", "prize" CASCADE`,
+  );
 }
 
 function accessToken(sub: string, groups: string[] = []) {
@@ -78,4 +80,12 @@ export async function seedAlice() {
 
 export async function seedAdmin() {
   await seedUser({ ...adminUser, groups: [ADMIN_GROUP] });
+}
+
+export async function seedPrizes() {
+  await db.insert(prize).values([
+    { name: "Awesome prize", amountCents: 100_000 },
+    { name: "Awesomer prize", amountCents: 500_000 },
+    { name: "Oddly specific prize", amountCents: 46_029 },
+  ]);
 }
