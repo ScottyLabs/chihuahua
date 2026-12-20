@@ -8,7 +8,7 @@
         "@chihuahua/db": "workspace:*",
         "@commitlint/cli": "^20.3.1",
         "@commitlint/config-conventional": "^21.3.0",
-        "@electric-sql/pglite": "^0.5.5",
+        "@electric-sql/pglite": "^0.6.3",
         "@electric-sql/pglite-socket": "^0.2.8",
         "@playwright/test": "^1.66.0",
         "drizzle-orm": "^0.45.2",
@@ -44,7 +44,7 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@electric-sql/pglite": "^0.5.5",
+        "@electric-sql/pglite": "^0.6.3",
         "@types/bun": "^1.3.10",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
@@ -311,7 +311,7 @@
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 
-    "@electric-sql/pglite": ["@electric-sql/pglite@0.5.5", "", {}, "sha512-QeZ+oB7QaU4EJj2awrB8hwFZ5TXxLRBQ9Gfq0dQauYDdWsRtuWRCERgtri35vRfL07KQHlVlc/4Qxvn7a5AXeA=="],
+    "@electric-sql/pglite": ["@electric-sql/pglite@0.6.3", "", {}, "sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ=="],
 
     "@electric-sql/pglite-age": ["@electric-sql/pglite-age@0.0.6", "", { "peerDependencies": { "@electric-sql/pglite": "0.5.5" } }, "sha512-cnj+KxJUgx6WdwFgIbu2wQSu5NKNOf1TNfLAwVTHZZGkTTyA8FW8FrFZ06jKUkKoW7Fad8X0O4FPb/I+u5n5Rw=="],
 
