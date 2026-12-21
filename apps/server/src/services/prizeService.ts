@@ -10,7 +10,7 @@ import {
   type PrizeRowError,
 } from "../lib/prizeCsv.ts";
 import { HttpError } from "../middlewares/errorHandler.ts";
-import { type Winner, winnerColumns } from "./winnerService.ts";
+import { selectWinners, type Winner } from "./winnerService.ts";
 
 export interface Prize {
   id: number;
@@ -44,16 +44,13 @@ export const prizeService = {
    */
   listPrizes: async (): Promise<EventPrizes> => {
     const prizes = await db.select(prizeColumns).from(prize).orderBy(asc(prize.id));
-    const rows = await db
-      .select({ prizeId: winner.prizeId, ...winnerColumns })
-      .from(winner)
-      .orderBy(asc(winner.id));
+    const rows = await selectWinners().orderBy(asc(winner.id));
 
     const winnersByPrize = new Map<number, Winner[]>();
-    for (const { prizeId, ...row } of rows) {
-      const winners = winnersByPrize.get(prizeId) ?? [];
+    for (const row of rows) {
+      const winners = winnersByPrize.get(row.prizeId) ?? [];
       winners.push(row);
-      winnersByPrize.set(prizeId, winners);
+      winnersByPrize.set(row.prizeId, winners);
     }
 
     return {
@@ -71,11 +68,7 @@ export const prizeService = {
       throw new HttpError(404, "This prize no longer exists.");
     }
 
-    const winners = await db
-      .select(winnerColumns)
-      .from(winner)
-      .where(eq(winner.prizeId, id))
-      .orderBy(asc(winner.id));
+    const winners = await selectWinners().where(eq(winner.prizeId, id)).orderBy(asc(winner.id));
     return { ...found, winners };
   },
 

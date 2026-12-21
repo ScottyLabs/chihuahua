@@ -1,4 +1,4 @@
-import { prize, winner } from "@chihuahua/db/schema";
+import { emailDelivery, prize, winner } from "@chihuahua/db/schema";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -10,11 +10,31 @@ const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export interface Winner {
   id: number;
+  prizeId: number;
   email: string;
   name: string | null;
+  /** When this recipient was last emailed successfully. */
+  lastEmailedAt: Date | null;
+  /** Why the latest email to this recipient failed, if it did. */
+  emailError: string | null;
 }
 
-export const winnerColumns = { id: winner.id, email: winner.email, name: winner.name };
+export const winnerColumns = {
+  id: winner.id,
+  prizeId: winner.prizeId,
+  email: winner.email,
+  name: winner.name,
+  lastEmailedAt: emailDelivery.lastSentAt,
+  emailError: emailDelivery.lastError,
+};
+
+/** Winners with the status of the latest email to each of them. */
+export function selectWinners() {
+  return db
+    .select(winnerColumns)
+    .from(winner)
+    .leftJoin(emailDelivery, eq(emailDelivery.email, winner.email));
+}
 
 export const winnerService = {
   /**
@@ -42,11 +62,17 @@ export const winnerService = {
       .insert(winner)
       .values({ prizeId, email: email.data, name: name || null })
       .onConflictDoNothing({ target: [winner.prizeId, winner.email] })
-      .returning(winnerColumns);
+      .returning({
+        id: winner.id,
+        prizeId: winner.prizeId,
+        email: winner.email,
+        name: winner.name,
+      });
     if (!added) {
       throw new HttpError(409, `${email.data} is already a winner of this prize.`);
     }
-    return added;
+    const [withStatus] = await selectWinners().where(eq(winner.id, added.id));
+    return withStatus ?? { ...added, lastEmailedAt: null, emailError: null };
   },
 
   /**

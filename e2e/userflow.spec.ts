@@ -112,3 +112,29 @@ test("an admin can manage a prize and its winners", async ({ page, context }) =>
   await expect(page.getByRole("row", { name: /Awesome prize/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Awesomer prize/ })).toBeHidden();
 });
+
+test("an admin can email winners one at a time or all at once", async ({ page, context }) => {
+  await seedAdmin();
+  await seedPrizes();
+  await signIn(context, adminUser.sessionToken);
+  await page.goto("/prizes");
+  await expect(page.getByRole("button", { name: "Send all emails" })).toBeDisabled();
+
+  await page.getByRole("row", { name: /Awesome prize/ }).click();
+  await page.getByLabel("Winner email").fill("bob@cmu.edu");
+  await page.getByRole("button", { name: "Add winner" }).click();
+  const bob = page.getByRole("row", { name: /bob@cmu\.edu/ });
+  await expect(bob).toContainText("Not emailed yet");
+
+  await bob.getByRole("button", { name: "Send email to bob@cmu.edu" }).click();
+  await expect(page.getByText("Email sent to bob@cmu.edu.")).toBeVisible();
+  await expect(bob).not.toContainText("Not emailed yet");
+
+  await page.getByRole("link", { name: "Back to prizes" }).click();
+  await page.getByRole("button", { name: "Send all emails" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Everyone has been emailed before");
+  await dialog.getByRole("button", { name: "Send 1 email" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Sent 1 email.")).toBeVisible();
+});

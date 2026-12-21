@@ -13,6 +13,7 @@ import {
 } from "tsoa";
 
 import { ADMIN_SCOPE, BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
+import { emailService, type SendAllResult, type SendResult } from "../services/emailService.ts";
 import {
   type EventPrizes,
   type Prize,
@@ -41,6 +42,10 @@ interface UpdatePrizeRequest {
 interface AddWinnerRequest {
   email: string;
   name?: string;
+}
+
+interface SendEmailRequest {
+  email: string;
 }
 
 interface ImportPrizesRequest {
@@ -151,6 +156,25 @@ export class AdminController {
   @Response<ErrorMessage>(404, "Winner not found")
   async removeWinner(@Path() prizeId: number, @Path() winnerId: number): Promise<void> {
     await winnerService.removeWinner(prizeId, winnerId);
+  }
+
+  @Post("emails/send")
+  @Security(OIDC_AUTH, [ADMIN_SCOPE])
+  @Security(BEARER_AUTH, [ADMIN_SCOPE])
+  @SuccessResponse(200)
+  @Response<ErrorMessage>(404, "Not a winner")
+  @Response<ErrorMessage>(503, "Email sending is not set up")
+  async sendEmail(@Body() body: SendEmailRequest): Promise<SendResult> {
+    return emailService.sendToRecipient(body.email);
+  }
+
+  @Post("emails/send-all")
+  @Security(OIDC_AUTH, [ADMIN_SCOPE])
+  @Security(BEARER_AUTH, [ADMIN_SCOPE])
+  @SuccessResponse(200)
+  @Response<ErrorMessage>(503, "Email sending is not set up")
+  async sendAllEmails(): Promise<SendAllResult> {
+    return emailService.sendToAll();
   }
 
   @Get("users")

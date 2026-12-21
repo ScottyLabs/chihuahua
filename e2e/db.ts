@@ -24,7 +24,7 @@ export const adminUser = {
 
 export async function resetDb() {
   await db.execute(
-    sql`TRUNCATE TABLE "session", "account", "verification", "user", "prize" CASCADE`,
+    sql`TRUNCATE TABLE "session", "account", "verification", "user", "prize", "email_delivery" CASCADE`,
   );
 }
 

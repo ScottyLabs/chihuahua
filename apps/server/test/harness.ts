@@ -21,7 +21,7 @@ await migrate(testDb, { migrationsFolder });
 
 export async function resetDb() {
   await testDb.execute(
-    sql`TRUNCATE TABLE "session", "account", "verification", "user", "prize" CASCADE`,
+    sql`TRUNCATE TABLE "session", "account", "verification", "user", "prize", "email_delivery" CASCADE`,
   );
 }
 

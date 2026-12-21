@@ -17,6 +17,9 @@ export const stackEnv = {
   BETTER_AUTH_SECRET,
   ADMIN_GROUP,
   EVENT_NAME: "E2E Event",
+  EMAIL_DELIVERY: "log",
+  // Override any testing restriction in a developer's own .env file.
+  EMAIL_ONLY_TO: "",
   ALLOWED_ORIGINS_REGEX: `^https?://localhost:${WEB_PORT}$`,
   AUTH_ISSUER: "https://auth.example.com",
   AUTH_CLIENT_ID: "e2e-client",

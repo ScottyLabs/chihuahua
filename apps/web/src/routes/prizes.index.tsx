@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdminOnly } from "@/components/AdminOnly";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { AddPrizeForm } from "@/components/prizes/AddPrizeForm";
+import { SendAllButton } from "@/components/prizes/SendAllButton";
 import { UploadPrizes } from "@/components/prizes/UploadPrizes";
 import {
   Table,
@@ -38,8 +39,13 @@ function PrizeView() {
 
   return (
     <div className="flex flex-col p-6">
-      <p className="text-sm text-muted-foreground">{data.eventName}</p>
-      <h1 className="mb-6 text-2xl font-semibold">Prizes</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-muted-foreground">{data.eventName}</p>
+          <h1 className="text-2xl font-semibold">Prizes</h1>
+        </div>
+        <SendAllButton winners={data.prizes.flatMap(({ winners }) => winners)} />
+      </div>
       <div className="mb-6 flex flex-col gap-6 lg:flex-row lg:justify-between">
         <AddPrizeForm />
         <UploadPrizes />

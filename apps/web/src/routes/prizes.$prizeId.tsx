@@ -7,6 +7,7 @@ import { AddWinnerForm } from "@/components/prizes/AddWinnerForm";
 import { DeletePrizeButton } from "@/components/prizes/DeletePrizeButton";
 import { PrizeAmountField } from "@/components/prizes/PrizeAmountField";
 import { RemoveWinnerButton } from "@/components/prizes/RemoveWinnerButton";
+import { SendEmailButton } from "@/components/prizes/SendEmailButton";
 import {
   Table,
   TableBody,
@@ -68,13 +69,19 @@ function WinnerView({ prizeId }: { prizeId: number }) {
       </div>
       <PrizeAmountField prizeId={prize.id} amountCents={prize.amountCents} />
       <section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Winners</h2>
+        <div>
+          <h2 className="text-lg font-semibold">Winners</h2>
+          <p className="text-sm text-muted-foreground">
+            Each email lists every prize that person won, including other prizes.
+          </p>
+        </div>
         <AddWinnerForm prizeId={prize.id} />
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Email</TableHead>
               <TableHead>Name</TableHead>
+              <TableHead>Last emailed</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -83,7 +90,7 @@ function WinnerView({ prizeId }: { prizeId: number }) {
           <TableBody>
             {prize.winners.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={3} className="text-center text-sm text-muted-foreground">
+                <TableCell colSpan={4} className="text-center text-sm text-muted-foreground">
                   No winners yet. Add one above.
                 </TableCell>
               </TableRow>
@@ -92,7 +99,14 @@ function WinnerView({ prizeId }: { prizeId: number }) {
                 <TableRow key={winner.id}>
                   <TableCell>{winner.email}</TableCell>
                   <TableCell>{winner.name}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
+                    <EmailStatus
+                      lastEmailedAt={winner.lastEmailedAt}
+                      emailError={winner.emailError}
+                    />
+                  </TableCell>
+                  <TableCell className="space-x-2 text-right">
+                    <SendEmailButton email={winner.email} />
                     <RemoveWinnerButton
                       prizeId={prize.id}
                       prizeName={prize.name}
@@ -106,6 +120,32 @@ function WinnerView({ prizeId }: { prizeId: number }) {
           </TableBody>
         </Table>
       </section>
+    </div>
+  );
+}
+
+const dateTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+
+function EmailStatus({
+  lastEmailedAt,
+  emailError,
+}: {
+  lastEmailedAt: string | null;
+  emailError: string | null;
+}) {
+  return (
+    <div className="flex flex-col">
+      {lastEmailedAt ? (
+        <span>{dateTime.format(new Date(lastEmailedAt))}</span>
+      ) : (
+        !emailError && <span className="text-muted-foreground">Not emailed yet</span>
+      )}
+      {emailError && (
+        <span className="text-destructive">
+          {lastEmailedAt ? "Latest attempt failed: " : "Failed: "}
+          {emailError}
+        </span>
+      )}
     </div>
   );
 }

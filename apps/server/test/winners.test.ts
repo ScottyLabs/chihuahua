@@ -6,6 +6,8 @@ import { app } from "../src/app.ts";
 import { adminAuth, aliceAuth, seedAlice } from "./fixtures.ts";
 import { testDb } from "./harness.ts";
 
+const notEmailed = { prizeId: expect.any(Number), lastEmailedAt: null, emailError: null };
+
 let prizeId: number;
 let otherPrizeId: number;
 
@@ -53,8 +55,8 @@ describe("winners", () => {
     expect((await addWinner(prizeId, { email: "carol@cmu.edu" })).status).toBe(201);
 
     const winners = [
-      { id: expect.any(Number), email: "bob@cmu.edu", name: "Bob" },
-      { id: expect.any(Number), email: "carol@cmu.edu", name: null },
+      { id: expect.any(Number), email: "bob@cmu.edu", name: "Bob", ...notEmailed },
+      { id: expect.any(Number), email: "carol@cmu.edu", name: null, ...notEmailed },
     ];
     expect((await getPrize(prizeId)).body.winners).toEqual(winners);
     const list = await request(app).get("/admin/prizes").set(adminAuth());

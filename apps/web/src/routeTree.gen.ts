@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FormRouteImport } from './routes/form'
 import { Route as PrizesIndexRouteImport } from './routes/prizes.index'
 import { Route as PrizesPrizeIdRouteImport } from './routes/prizes.$prizeId'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FormRoute = FormRouteImport.update({
+  id: '/form',
+  path: '/form',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrizesIndexRoute = PrizesIndexRouteImport.update({
@@ -38,12 +44,14 @@ const PrizesPrizeIdRoute = PrizesPrizeIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/form': typeof FormRoute
   '/prizes/$prizeId': typeof PrizesPrizeIdRoute
   '/prizes/': typeof PrizesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/form': typeof FormRoute
   '/prizes/$prizeId': typeof PrizesPrizeIdRoute
   '/prizes': typeof PrizesIndexRoute
 }
@@ -51,20 +59,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/form': typeof FormRoute
   '/prizes/$prizeId': typeof PrizesPrizeIdRoute
   '/prizes/': typeof PrizesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/prizes/$prizeId' | '/prizes/'
+  fullPaths: '/' | '/dashboard' | '/form' | '/prizes/$prizeId' | '/prizes/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/prizes/$prizeId' | '/prizes'
-  id: '__root__' | '/' | '/dashboard' | '/prizes/$prizeId' | '/prizes/'
+  to: '/' | '/dashboard' | '/form' | '/prizes/$prizeId' | '/prizes'
+  id:
+    '__root__' | '/' | '/dashboard' | '/form' | '/prizes/$prizeId' | '/prizes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
+  FormRoute: typeof FormRoute
   PrizesPrizeIdRoute: typeof PrizesPrizeIdRoute
   PrizesIndexRoute: typeof PrizesIndexRoute
 }
@@ -83,6 +94,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/form': {
+      id: '/form'
+      path: '/form'
+      fullPath: '/form'
+      preLoaderRoute: typeof FormRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prizes/': {
@@ -105,6 +123,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
+  FormRoute: FormRoute,
   PrizesPrizeIdRoute: PrizesPrizeIdRoute,
   PrizesIndexRoute: PrizesIndexRoute,
 }

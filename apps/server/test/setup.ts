@@ -9,6 +9,7 @@ process.env["AUTH_CLIENT_SECRET"] ??= "test-client-secret";
 process.env["AUTH_JWKS_URI"] ??= "https://auth.example.com/.well-known/jwks.json";
 process.env["BETTER_AUTH_URL"] ??= "https://auth.example.com";
 process.env["DATABASE_URL"] ??= "postgres://localhost:5432/test";
+process.env["EMAIL_DELIVERY"] ??= "log";
 process.env["EVENT_NAME"] ??= "Test Event";
 process.env["SERVER_URL"] ??= "https://api.example.com";
 

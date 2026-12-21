@@ -1,12 +1,20 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
+import type { VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, type buttonVariants } from "@/components/ui/button";
+
+type Variant = VariantProps<typeof buttonVariants>["variant"];
 
 interface ConfirmDialogProps {
   trigger: ReactNode;
   /** Names the trigger for screen readers when its text is not specific enough. */
   triggerLabel?: string;
+  triggerVariant?: Variant;
+  triggerDisabled?: boolean;
+  confirmVariant?: Variant;
+  /** Pass to close the dialog from outside, such as after a success. */
+  open?: boolean;
   title: string;
   description: ReactNode;
   confirmLabel: string;
@@ -22,6 +30,10 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   trigger,
   triggerLabel,
+  triggerVariant = "destructive",
+  triggerDisabled = false,
+  confirmVariant = "destructive",
+  open,
   title,
   description,
   confirmLabel,
@@ -33,10 +45,14 @@ export function ConfirmDialog({
   children,
 }: ConfirmDialogProps) {
   return (
-    <AlertDialog.Root onOpenChange={(open) => onOpenChange?.(open)}>
+    <AlertDialog.Root
+      {...(open !== undefined && { open })}
+      onOpenChange={(next) => onOpenChange?.(next)}
+    >
       <AlertDialog.Trigger
-        render={<Button variant="destructive" size="sm" />}
+        render={<Button variant={triggerVariant} size="sm" />}
         aria-label={triggerLabel}
+        disabled={triggerDisabled}
       >
         {trigger}
       </AlertDialog.Trigger>
@@ -64,7 +80,11 @@ export function ConfirmDialog({
             )}
             <div className="flex justify-end gap-2">
               <AlertDialog.Close render={<Button variant="outline" />}>Cancel</AlertDialog.Close>
-              <Button type="submit" variant="destructive" disabled={confirmDisabled || isPending}>
+              <Button
+                type="submit"
+                variant={confirmVariant}
+                disabled={confirmDisabled || isPending}
+              >
                 {confirmLabel}
               </Button>
             </div>

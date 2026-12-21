@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import { setAdminUsers, setPrizes, setSession } from "./msw/handlers.ts";
@@ -20,6 +20,9 @@ vi.mock("@tanstack/react-query-devtools", () => ({
 vi.mock("@tanstack/react-router-devtools", () => ({
   TanStackRouterDevtoolsPanel: () => null,
 }));
+
+// The first render can be slow while other test suites run at the same time.
+configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });

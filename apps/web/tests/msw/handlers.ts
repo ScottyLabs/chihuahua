@@ -12,7 +12,14 @@ export let prizes: Array<{
   id: number;
   name: string;
   amountCents: number;
-  winners: Array<{ id: number; email: string; name: string | null }>;
+  winners: Array<{
+    id: number;
+    prizeId: number;
+    email: string;
+    name: string | null;
+    lastEmailedAt: string | null;
+    emailError: string | null;
+  }>;
 }> = [];
 
 export function setSession(next: typeof session) {
@@ -58,4 +65,13 @@ export const handlers = [
       return HttpResponse.json(prize, { status: 201 });
     },
   ),
+  http.post(`${API_URL}/admin/emails/send-all`, () => {
+    const recipients = new Set(prizes.flatMap(({ winners }) => winners.map(({ email }) => email)));
+    const now = new Date().toISOString();
+    prizes = prizes.map((prize) => ({
+      ...prize,
+      winners: prize.winners.map((winner) => ({ ...winner, lastEmailedAt: now })),
+    }));
+    return HttpResponse.json({ sent: recipients.size, failed: [] });
+  }),
 ];

@@ -1,10 +1,12 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { userSession } from "./fixtures.ts";
 import { setPrizes, setSession } from "./msw/handlers.ts";
 import { renderApp } from "./render.tsx";
+
+const winner = { id: 1, prizeId: 1, name: null, lastEmailedAt: null, emailError: null };
 
 describe("prizes", () => {
   it("opens on the prize view for an admin", async () => {
@@ -14,7 +16,7 @@ describe("prizes", () => {
         id: 1,
         name: "Oddly specific prize",
         amountCents: 46_029,
-        winners: [{ id: 1, email: "bob@cmu.edu", name: null }],
+        winners: [{ ...winner, email: "bob@cmu.edu" }],
       },
     ]);
     await renderApp("/");
@@ -80,7 +82,7 @@ describe("winner view", () => {
         id: 1,
         name: "Awesome prize",
         amountCents: 100_000,
-        winners: [{ id: 1, email: "bob@cmu.edu", name: "Bob" }],
+        winners: [{ ...winner, email: "bob@cmu.edu", name: "Bob" }],
       },
     ]);
     await renderApp("/prizes/1");
@@ -113,5 +115,48 @@ describe("winner view", () => {
     await renderApp("/prizes/1");
 
     expect(await screen.findByText("You do not have access to this page.")).toBeDefined();
+  });
+});
+
+describe("send all emails", () => {
+  it("is unavailable until there are winners", async () => {
+    setSession(userSession("admin"));
+    setPrizes([{ id: 1, name: "Cup", amountCents: 100, winners: [] }]);
+    await renderApp("/prizes");
+
+    const button = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Send all emails",
+    });
+    expect(button.disabled).toBe(true);
+  });
+
+  it("asks first, counting each person once", async () => {
+    setSession(userSession("admin"));
+    setPrizes([
+      {
+        id: 1,
+        name: "Cup",
+        amountCents: 100,
+        winners: [
+          { ...winner, email: "bob@cmu.edu" },
+          { ...winner, id: 2, email: "carol@cmu.edu", lastEmailedAt: "2026-12-01T00:00:00Z" },
+        ],
+      },
+      {
+        id: 2,
+        name: "Medal",
+        amountCents: 100,
+        winners: [{ ...winner, id: 3, email: "bob@cmu.edu" }],
+      },
+    ]);
+    await renderApp("/prizes");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Send all emails" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    expect(dialog.getByRole("heading", { name: "Email 2 winners?" })).toBeDefined();
+    expect(dialog.getByText(/1 winner have been emailed before/)).toBeDefined();
+
+    await userEvent.click(dialog.getByRole("button", { name: "Send 2 emails" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 });
