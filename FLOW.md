@@ -171,12 +171,12 @@ Winners will be directed to a page with several questions. After completing all 
 - Have you been employed by CMU within the last six months (e.g., as a TA)? Yes/No
   - If no, are you currently employed? Yes/No
     - If yes, who is your employer?
-- Are you a US citizen? Yes/No
+- Are you a US citizen or permanent resident? Yes/No
   - If yes, what is your Social Security number?
 
 ### Page 2
 
-Shown only to recipients who are not US citizens and have not been employed by CMU within the last six months.
+Shown only to recipients who are not US citizens or permanent residents and have not been employed by CMU within the last six months.
 
 - Country of citizenship
 - Permanent residence address
@@ -187,16 +187,23 @@ Shown only to recipients who are not US citizens and have not been employed by C
 - Social Security number (SSN)
 - Individual taxpayer identification number (ITIN)
 - Foreign tax identification number (FTIN)
+- Each tax number is required; recipients enter "N/A" for any they do not have. "N/A" is not
+  written on the documents.
 - Passport issuing country
 - Passport number
 - Passport expiration date
 - Visa number
 - Has your tax residency ended? If yes, when?
-- Purpose of visit
-- Immigration status
+- Purpose of visit, chosen from the list on CMU's Foreign National Information form
+- Immigration status, chosen from the same form's list
+  - If "Other", what is your immigration status?
 - Immigration status start date
 - Date of entry to the US
 - Immigration status end date
+- Is your employer owned or controlled by an entity of a foreign government? Yes/No
+- Are you or any members of your family officials of a foreign government? Yes/No
+  - If yes to either, describe the connection
+  - Both questions link to [CMU's FCPA guidance](https://www.cmu.edu/ogc/Guidance/fcpa/fcpaguide.html)
 
 ### Page 3
 

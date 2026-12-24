@@ -45,6 +45,11 @@ COPY --from=builder --chown=server:server \
   /app/apps/server/src/instrument.ts \
   /app/apps/server/src/instrument.ts
 
+# Copy the PDF templates that winners fill out
+COPY --from=builder --chown=server:server \
+  /app/apps/server/templates \
+  /app/apps/server/templates
+
 # Install Sentry and migration toolchain.
 # drizzle-kit@0.31 hangs after "Using 'pg' driver" and never exits 0.
 # Pin 0.30.5: https://github.com/drizzle-team/drizzle-orm/issues/4451#issuecomment-4468994792

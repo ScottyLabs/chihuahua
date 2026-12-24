@@ -70,6 +70,41 @@ describe("winner form rules", () => {
 
     expect(Object.keys(errors).sort()).toEqual(["dateOfBirth", "phone", "ssn", "zip"]);
   });
+
+  it("needs every tax number, or N/A for ones that do not apply", () => {
+    const missing = validateStep("tax", emptyAnswers());
+    expect(missing.ssn).toBe('Enter your Social Security number, or "N/A" if you do not have one.');
+    expect(missing.itin).toBeDefined();
+    expect(missing.ftin).toBeDefined();
+
+    const answered = validateStep("tax", {
+      ...emptyAnswers(),
+      ssn: "N/A",
+      itin: "12345",
+      ftin: "na",
+    });
+    expect(answered.ssn).toBeUndefined();
+    expect(answered.itin).toBe('Enter 9 digits, such as 912-34-5678, or "N/A".');
+    expect(answered.ftin).toBeUndefined();
+  });
+
+  it("asks about foreign government ties, and for details after a yes", () => {
+    const missing = validateStep("tax", emptyAnswers());
+    expect(missing.employerForeignGovernment).toBe("Choose yes or no.");
+    expect(missing.familyForeignOfficial).toBe("Choose yes or no.");
+    expect(missing.foreignGovernmentDescription).toBeUndefined();
+
+    const yes = validateStep("tax", { ...emptyAnswers(), employerForeignGovernment: "yes" });
+    expect(yes.foreignGovernmentDescription).toBe(
+      "Describe the connection to a foreign government.",
+    );
+  });
+
+  it("asks for the immigration status when it is not listed", () => {
+    const errors = validateStep("tax", { ...emptyAnswers(), immigrationStatus: "Other" });
+    expect(errors.immigrationStatusOther).toBe("Enter your immigration status.");
+    expect(errors.visitPurpose).toBe("Choose the purpose of your visit.");
+  });
 });
 
 describe("winner form page", () => {
@@ -95,7 +130,9 @@ describe("winner form page", () => {
 
   it("shows follow-up questions and hides the SSN by default", async () => {
     await renderApp("/form");
-    const citizenship = within(await screen.findByRole("group", { name: "Are you a US citizen?" }));
+    const citizenship = within(
+      await screen.findByRole("group", { name: "Are you a US citizen or permanent resident?" }),
+    );
 
     expect(screen.queryByLabelText("Social Security number")).toBeNull();
     await userEvent.click(citizenship.getByLabelText("Yes"));
@@ -126,7 +163,9 @@ describe("winner form page", () => {
     await userEvent.selectOptions(screen.getByLabelText("State"), "PA");
     const cmu = screen.getByRole("group", { name: /employed by CMU/ });
     await userEvent.click(within(cmu).getByLabelText("Yes"));
-    const citizen = screen.getByRole("group", { name: "Are you a US citizen?" });
+    const citizen = screen.getByRole("group", {
+      name: "Are you a US citizen or permanent resident?",
+    });
     await userEvent.click(within(citizen).getByLabelText("No"));
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
@@ -139,6 +178,9 @@ describe("winner form page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 
     expect(await screen.findByRole("heading", { name: "All questions answered" })).toBeDefined();
+    // CMU employees are paid through payroll, so only the payment request applies.
+    expect(screen.getByRole("listitem").textContent).toBe("Payment request");
+    expect(screen.getByRole("button", { name: "Download documents" })).toBeDefined();
     // Typing into every field takes a while.
   }, 30_000);
 });

@@ -25,7 +25,8 @@ export function DetailsStep(props: FieldProps) {
             optional
             autoComplete="additional-name"
           />
-          <TextField {...props} field="initials" label="Initials" />
+          {/* Line up with the middle name box, whose hint pushes it down. */}
+          <TextField {...props} field="initials" label="Initials" className="sm:self-end" />
         </div>
       </Group>
 
@@ -39,13 +40,7 @@ export function DetailsStep(props: FieldProps) {
             max={today()}
             autoComplete="bday"
           />
-          <TextField
-            {...props}
-            field="andrewId"
-            label="Andrew ID"
-            hint="If you have one."
-            optional
-          />
+          <TextField {...props} field="andrewId" label="Andrew ID" optional="if applicable" />
           <TextField {...props} field="email" label="Email" type="email" autoComplete="email" />
           <TextField {...props} field="phone" label="Phone number" type="tel" autoComplete="tel" />
         </div>
@@ -110,7 +105,11 @@ export function DetailsStep(props: FieldProps) {
             )}
           </FollowUp>
         )}
-        <YesNoField {...props} field="usCitizen" label="Are you a US citizen?" />
+        <YesNoField
+          {...props}
+          field="usCitizen"
+          label="Are you a US citizen or permanent resident?"
+        />
         {answers.usCitizen === "yes" && (
           <FollowUp>
             <SensitiveField

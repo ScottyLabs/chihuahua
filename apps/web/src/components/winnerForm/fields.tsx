@@ -10,6 +10,7 @@ import {
   type TextField as TextKey,
   US_STATES,
   type YesNo,
+  type YesNoField,
 } from "./answers";
 
 export interface FieldProps {
@@ -22,7 +23,8 @@ interface TextFieldProps extends FieldProps {
   field: TextKey;
   label: string;
   hint?: string;
-  optional?: boolean;
+  /** Marks the question "(optional)", or with other words in brackets, such as "if applicable". */
+  optional?: boolean | string;
   type?: "text" | "email" | "tel" | "date";
   autoComplete?: string;
   max?: string;
@@ -41,7 +43,7 @@ function FieldShell({
   id: string;
   label: string;
   hint?: string | undefined;
-  optional?: boolean | undefined;
+  optional?: boolean | string | undefined;
   error?: string | undefined;
   className?: string | undefined;
   children: ReactNode;
@@ -50,7 +52,11 @@ function FieldShell({
     <div className={cn("flex flex-col gap-1.5 text-sm", className)}>
       <label htmlFor={id} className="font-medium">
         {label}
-        {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-muted-foreground">
+            {` (${typeof optional === "string" ? optional : "optional"})`}
+          </span>
+        )}
       </label>
       {hint && (
         <p id={`${id}-hint`} className="text-muted-foreground">
@@ -111,8 +117,14 @@ export function TextField({
 }
 
 /** For numbers such as SSNs. Hidden on screen unless the winner chooses to show them. */
-export function SensitiveField(props: Omit<TextFieldProps, "type" | "autoComplete">) {
+export function SensitiveField(
+  props: Omit<TextFieldProps, "type" | "autoComplete"> & {
+    /** "text" when letters are allowed too, such as "N/A". */
+    inputMode?: "numeric" | "text";
+  },
+) {
   const { answers, errors, update, field, label, hint, optional, className } = props;
+  const { inputMode = "numeric" } = props;
   const [visible, setVisible] = useState(false);
   const id = useId();
   const error = errors[field];
@@ -129,7 +141,7 @@ export function SensitiveField(props: Omit<TextFieldProps, "type" | "autoComplet
         <Input
           id={id}
           type={visible ? "text" : "password"}
-          inputMode="numeric"
+          inputMode={inputMode}
           autoComplete="off"
           spellCheck={false}
           value={answers[field]}
@@ -151,13 +163,21 @@ export function SensitiveField(props: Omit<TextFieldProps, "type" | "autoComplet
   );
 }
 
-export function StateField({
+/** A list to choose one answer from. Each choice is a value, or a value and the text shown. */
+export function SelectField({
   answers,
   errors,
   update,
   field,
   label,
-}: FieldProps & { field: TextKey; label: string }) {
+  placeholder,
+  choices,
+}: FieldProps & {
+  field: TextKey;
+  label: string;
+  placeholder: string;
+  choices: readonly (string | readonly [value: string, text: string])[];
+}) {
   const id = useId();
   const error = errors[field];
   return (
@@ -171,18 +191,53 @@ export function StateField({
         onChange={(event) => update(field, event.target.value)}
         className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
       >
-        <option value="">Choose a state</option>
-        {US_STATES.map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
+        <option value="">{placeholder}</option>
+        {choices.map((choice) => {
+          const [value, text] = typeof choice === "string" ? [choice, choice] : choice;
+          return (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          );
+        })}
       </select>
     </FieldShell>
   );
 }
 
-type YesNoKey = "employedByCmu" | "currentlyEmployed" | "usCitizen" | "taxResidencyEnded";
+/** A box for a longer answer, several lines tall. */
+export function TextAreaField({
+  answers,
+  errors,
+  update,
+  field,
+  label,
+  hint,
+  className,
+}: FieldProps & { field: TextKey; label: string; hint?: string; className?: string }) {
+  const id = useId();
+  const error = errors[field];
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} className={className}>
+      <textarea
+        id={id}
+        rows={4}
+        value={answers[field]}
+        autoComplete="off"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        onChange={(event) => update(field, event.target.value)}
+        className="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+      />
+    </FieldShell>
+  );
+}
+
+export function StateField(props: FieldProps & { field: TextKey; label: string }) {
+  return <SelectField {...props} placeholder="Choose a state" choices={US_STATES} />;
+}
+
+type YesNoKey = YesNoField;
 
 export function YesNoField({
   answers,

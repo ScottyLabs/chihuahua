@@ -13,6 +13,7 @@ import {
 } from "tsoa";
 
 import { ADMIN_SCOPE, BEARER_AUTH, OIDC_AUTH } from "../lib/authentication.ts";
+import type { ErrorMessage } from "../middlewares/errorHandler.ts";
 import { emailService, type SendAllResult, type SendResult } from "../services/emailService.ts";
 import {
   type EventPrizes,
@@ -23,10 +24,6 @@ import {
 } from "../services/prizeService.ts";
 import { userService } from "../services/userService.ts";
 import { type Winner, winnerService } from "../services/winnerService.ts";
-
-interface ErrorMessage {
-  message: string;
-}
 
 interface AddPrizeRequest {
   name: string;

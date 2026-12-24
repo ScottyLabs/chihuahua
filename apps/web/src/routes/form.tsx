@@ -11,6 +11,8 @@ import {
   visibleSteps,
 } from "@/components/winnerForm/answers";
 import { DetailsStep } from "@/components/winnerForm/DetailsStep";
+import { DownloadDocuments } from "@/components/winnerForm/DownloadDocuments";
+import { SaveLoadAnswers } from "@/components/winnerForm/SaveLoadAnswers";
 import { SignatureStep } from "@/components/winnerForm/SignatureStep";
 import { TaxStep } from "@/components/winnerForm/TaxStep";
 import { cn } from "@/lib/utils";
@@ -23,8 +25,8 @@ export const Route = createFileRoute("/form")({
  * The form that prize winners fill out.
  *
  * Winners arrive from the link in their prize email. FLOW.md plans a personal link,
- * `/form#invite=...`, whose invite browsers never send to a server. Answers are kept only in this
- * page's memory for now: saving them needs the encrypted storage described in FLOW.md.
+ * `/form#invite=...`, whose invite browsers never send to a server. Answers are kept in this page's
+ * memory. Winners can save them to a password-protected file and load it again later.
  */
 function WinnerFormPage() {
   const [answers, setAnswers] = useState<Answers>(emptyAnswers);
@@ -58,6 +60,14 @@ function WinnerFormPage() {
     });
   }
 
+  /** Replace the answers with ones loaded from a saved file, and start again from page 1. */
+  function load(loaded: Answers) {
+    setAnswers(loaded);
+    setStarted(true);
+    setFinished(false);
+    goTo(0);
+  }
+
   function goTo(index: number) {
     setStepIndex(index);
     setErrors({});
@@ -89,13 +99,15 @@ function WinnerFormPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Claim your prize</h1>
+        <SaveLoadAnswers answers={answers} onLoad={load} />
       </div>
 
       <div role="note" className="rounded-lg border border-dashed p-4 text-sm">
-        Your answers stay on this device and are never sent to our server. Saving your progress is
-        not available yet, so finish in one sitting.
+        Your answers stay on this device and are never sent to our server. To continue later, use
+        &ldquo;Save answers&rdquo; to keep a password-protected copy, then &ldquo;Load
+        answers&rdquo; when you return.
       </div>
 
       {finished ? (
@@ -104,9 +116,10 @@ function WinnerFormPage() {
             All questions answered
           </h2>
           <p className="text-sm">
-            Downloading your completed documents is not available yet. Keep this page open, or come
-            back when the organizers let you know it is ready.
+            Download your completed documents, then email them to the organizers. They are made on
+            this device and never sent to our server.
           </p>
+          <DownloadDocuments answers={answers} />
           <div>
             <Button type="button" variant="outline" onClick={() => setFinished(false)}>
               Review answers

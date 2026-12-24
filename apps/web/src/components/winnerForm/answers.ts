@@ -29,6 +29,7 @@ export interface Answers {
   employedByCmu: YesNo;
   currentlyEmployed: YesNo;
   employer: string;
+  /** Whether the winner is a US citizen or permanent resident, who file a W-9. */
   usCitizen: YesNo;
   ssn: string;
 
@@ -47,9 +48,16 @@ export interface Answers {
   taxResidencyEndDate: string;
   visitPurpose: string;
   immigrationStatus: string;
+  /** The immigration status, when it is not one of IMMIGRATION_STATUSES. */
+  immigrationStatusOther: string;
   statusStartDate: string;
   entryDate: string;
   statusEndDate: string;
+  /** Foreign Corrupt Practices Act (FCPA) questions on CMU's Foreign National Information form. */
+  employerForeignGovernment: YesNo;
+  familyForeignOfficial: YesNo;
+  /** Required when either answer above is yes. */
+  foreignGovernmentDescription: string;
 
   signature: Signature;
   signatureDate: string;
@@ -59,6 +67,19 @@ export interface Answers {
 export type TextField = {
   [K in keyof Answers]: Answers[K] extends string ? K : never;
 }[keyof Answers];
+
+/** Yes or no answers. */
+export type YesNoField = {
+  [K in keyof Answers]: Answers[K] extends YesNo ? K : never;
+}[keyof Answers];
+
+/** Whether the winner said yes to either foreign government question. */
+export function hasForeignGovernmentTies(answers: Answers) {
+  return answers.employerForeignGovernment === "yes" || answers.familyForeignOfficial === "yes";
+}
+
+/** CMU's guidance on the Foreign Corrupt Practices Act, linked from its Foreign National form. */
+export const FCPA_GUIDANCE_URL = "https://www.cmu.edu/ogc/Guidance/fcpa/fcpaguide.html";
 
 export type Errors = Partial<Record<keyof Answers, string>>;
 
@@ -110,9 +131,13 @@ export function emptyAnswers(): Answers {
     taxResidencyEndDate: "",
     visitPurpose: "",
     immigrationStatus: "",
+    immigrationStatusOther: "",
     statusStartDate: "",
     entryDate: "",
     statusEndDate: "",
+    employerForeignGovernment: "",
+    familyForeignOfficial: "",
+    foreignGovernmentDescription: "",
     signature: null,
     signatureDate: today(),
   };
@@ -132,6 +157,11 @@ export function visibleSteps(answers: Answers): StepId[] {
   return needsTaxPage ? ["details", "tax", "signature"] : ["details", "signature"];
 }
 
+/** Whether an answer is "N/A", meaning the question does not apply. "NA" and "n/a" count too. */
+export function isNotApplicable(value: string) {
+  return /^n\/?a$/i.test(value.trim());
+}
+
 const DIGITS_9 = /^\d{3}-?\d{2}-?\d{4}$/;
 
 /** Find problems with the answers on one page. An empty result means the page is complete. */
@@ -144,9 +174,7 @@ export function validateStep(step: StepId, answers: Answers): Errors {
     const value = answers[field].trim();
     if (value && !valid(value)) errors[field] = message;
   };
-  const requireChoice = (
-    field: "employedByCmu" | "currentlyEmployed" | "usCitizen" | "taxResidencyEnded",
-  ) => {
+  const requireChoice = (field: YesNoField) => {
     if (!answers[field]) errors[field] = "Choose yes or no.";
   };
 
@@ -199,8 +227,20 @@ export function validateStep(step: StepId, answers: Answers): Errors {
     require("residenceStreet", "Enter the street address.");
     require("residenceCity", "Enter the city or town, and state or province.");
     require("residenceCountry", "Enter the country.");
-    check("ssn", (value) => DIGITS_9.test(value), "Enter 9 digits, such as 123-45-6789.");
-    check("itin", (value) => DIGITS_9.test(value), "Enter 9 digits, such as 912-34-5678.");
+    // Every tax number needs an answer: the number, or "N/A" for one the winner does not have.
+    const taxNumber = (field: "ssn" | "itin" | "ftin", name: string, example?: string) => {
+      require(field, `Enter your ${name}, or "N/A" if you do not have one.`);
+      if (example && !isNotApplicable(answers[field])) {
+        check(
+          field,
+          (value) => DIGITS_9.test(value),
+          `Enter 9 digits, such as ${example}, or "N/A".`,
+        );
+      }
+    };
+    taxNumber("ssn", "Social Security number", "123-45-6789");
+    taxNumber("itin", "ITIN", "912-34-5678");
+    taxNumber("ftin", "foreign tax identification number");
     require("passportCountry", "Enter the country that issued your passport.");
     require("passportNumber", "Enter your passport number.");
     require("passportExpiration", "Enter your passport's expiration date.");
@@ -208,8 +248,11 @@ export function validateStep(step: StepId, answers: Answers): Errors {
     if (answers.taxResidencyEnded === "yes") {
       require("taxResidencyEndDate", "Enter the date your tax residency ended.");
     }
-    require("visitPurpose", "Enter the purpose of your visit.");
-    require("immigrationStatus", "Enter your immigration status.");
+    require("visitPurpose", "Choose the purpose of your visit.");
+    require("immigrationStatus", "Choose your immigration status.");
+    if (answers.immigrationStatus === "Other") {
+      require("immigrationStatusOther", "Enter your immigration status.");
+    }
     require("statusStartDate", "Enter the date your immigration status started.");
     require("entryDate", "Enter the date you entered the US.");
     if (
@@ -218,6 +261,11 @@ export function validateStep(step: StepId, answers: Answers): Errors {
       answers.statusEndDate < answers.statusStartDate
     ) {
       errors.statusEndDate = "The end date must be after the start date.";
+    }
+    requireChoice("employerForeignGovernment");
+    requireChoice("familyForeignOfficial");
+    if (hasForeignGovernmentTies(answers)) {
+      require("foreignGovernmentDescription", "Describe the connection to a foreign government.");
     }
   }
 
@@ -292,4 +340,36 @@ export const US_STATES = [
   ["AA", "Armed Forces Americas"],
   ["AE", "Armed Forces Europe"],
   ["AP", "Armed Forces Pacific"],
+] as const;
+
+// The choices on CMU's Foreign National Information form, worded exactly as the form words them so
+// that the answers can be selected there.
+
+/** Purposes of a visit, with the form's numeric codes. */
+export const VISIT_PURPOSES = [
+  "03 Teaching",
+  "04 Lecturing",
+  "05 Observing",
+  "06 Consulting",
+  "07 Conducting Research",
+  "08 Training",
+  "09 Demonstrating Special Skills",
+  "16 Tourist Activities",
+  "17 Business Activities",
+  "20 Education/Procession Activities",
+  "22 Unrelated Business Activities",
+  "23 In Transit",
+] as const;
+
+export const IMMIGRATION_STATUSES = [
+  "F-1 Student",
+  "J-1",
+  "B1/B2 Visitor",
+  "Visa Waiver Tourist",
+  "Visa Waiver Business",
+  "WB1 Canadian Walkover for Business",
+  "WB1 Canadian Walkover for Pleasure",
+  "T/N Canadian or Mexican Professional",
+  "US Immigrant/Permanent Resident",
+  "Other",
 ] as const;

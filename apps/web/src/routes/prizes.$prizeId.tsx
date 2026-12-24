@@ -5,6 +5,7 @@ import { AdminOnly } from "@/components/AdminOnly";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { AddWinnerForm } from "@/components/prizes/AddWinnerForm";
 import { DeletePrizeButton } from "@/components/prizes/DeletePrizeButton";
+import { PaymentFormButton } from "@/components/prizes/PaymentFormButton";
 import { PrizeAmountField } from "@/components/prizes/PrizeAmountField";
 import { RemoveWinnerButton } from "@/components/prizes/RemoveWinnerButton";
 import { SendEmailButton } from "@/components/prizes/SendEmailButton";
@@ -107,6 +108,7 @@ function WinnerView({ prizeId }: { prizeId: number }) {
                   </TableCell>
                   <TableCell className="space-x-2 text-right">
                     <SendEmailButton email={winner.email} />
+                    <PaymentFormButton email={winner.email} />
                     <RemoveWinnerButton
                       prizeId={prize.id}
                       prizeName={prize.name}
