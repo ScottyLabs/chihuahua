@@ -7,11 +7,13 @@ import {
   emptyAnswers,
   type Errors,
   STEP_TITLES,
+  type StepId,
   validateStep,
   visibleSteps,
 } from "@/components/winnerForm/answers";
 import { DetailsStep } from "@/components/winnerForm/DetailsStep";
 import { DownloadDocuments } from "@/components/winnerForm/DownloadDocuments";
+import { ReviewStep } from "@/components/winnerForm/ReviewStep";
 import { SaveLoadAnswers } from "@/components/winnerForm/SaveLoadAnswers";
 import { SignatureStep } from "@/components/winnerForm/SignatureStep";
 import { TaxStep } from "@/components/winnerForm/TaxStep";
@@ -35,12 +37,15 @@ function WinnerFormPage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [started, setStarted] = useState(false);
+  // Set when the winner goes back from the review page to change an answer.
+  const [editingFromReview, setEditingFromReview] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const steps = visibleSteps(answers);
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? "details";
   const isLast = stepIndex >= steps.length - 1;
+  const reviewIndex = steps.indexOf("review");
 
   // Warn before leaving, because answers are not saved yet.
   useEffect(() => {
@@ -65,6 +70,7 @@ function WinnerFormPage() {
     setAnswers(loaded);
     setStarted(true);
     setFinished(false);
+    setEditingFromReview(false);
     goTo(0);
   }
 
@@ -90,9 +96,22 @@ function WinnerFormPage() {
     if (isLast) {
       setFinished(true);
       requestAnimationFrame(() => headingRef.current?.focus());
+    } else if (editingFromReview) {
+      // A changed answer can add a page, such as the tax page. Fill that in before the review.
+      const unfinished = steps.findIndex(
+        (id, index) => index < reviewIndex && Object.keys(validateStep(id, answers)).length > 0,
+      );
+      if (unfinished === -1) setEditingFromReview(false);
+      goTo(unfinished === -1 ? reviewIndex : unfinished);
     } else {
       goTo(stepIndex + 1);
     }
+  }
+
+  /** Go from the review page to another page to change its answers. */
+  function edit(target: StepId) {
+    setEditingFromReview(true);
+    goTo(steps.indexOf(target));
   }
 
   const fieldProps = { answers, errors, update };
@@ -165,9 +184,6 @@ function WinnerFormPage() {
               <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
                 {STEP_TITLES[step]}
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Answer every question unless it says optional.
-              </p>
             </div>
 
             {attempted && Object.keys(errors).length > 0 && (
@@ -179,6 +195,7 @@ function WinnerFormPage() {
             {step === "details" && <DetailsStep {...fieldProps} />}
             {step === "tax" && <TaxStep {...fieldProps} />}
             {step === "signature" && <SignatureStep {...fieldProps} />}
+            {step === "review" && <ReviewStep answers={answers} steps={steps} onEdit={edit} />}
 
             <div className="flex justify-between border-t pt-6">
               {stepIndex > 0 ? (
@@ -188,7 +205,9 @@ function WinnerFormPage() {
               ) : (
                 <span />
               )}
-              <Button type="submit">{isLast ? "Finish" : "Next"}</Button>
+              <Button type="submit">
+                {isLast ? "Finish" : editingFromReview ? "Back to review" : "Next"}
+              </Button>
             </div>
           </form>
         </>

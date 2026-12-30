@@ -201,6 +201,13 @@ test("a winner can download their filled documents at the end of the form", asyn
 
   await page.getByRole("button", { name: "Type your signature instead" }).click();
   await page.getByLabel("Type your full name").fill("Ada Lovelace");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await expect(page.getByRole("heading", { name: "Review", level: 2 })).toBeVisible();
+  // Tax numbers stay hidden until the winner asks to see them.
+  await expect(page.getByText("•••-••-6789")).toBeVisible();
+  await page.getByRole("button", { name: "Show tax numbers" }).click();
+  await expect(page.getByText("123-45-6789")).toBeVisible();
   await page.getByRole("button", { name: "Finish" }).click();
 
   const downloading = page.waitForEvent("download");

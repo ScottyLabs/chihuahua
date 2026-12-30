@@ -1,6 +1,6 @@
 // The winner's details, worded the way the forms ask for them.
 
-import { type Answers, isNotApplicable } from "@/components/winnerForm/answers";
+import { type Answers, visibleSteps } from "@/components/winnerForm/answers";
 
 export interface Address {
   line1: string;
@@ -63,12 +63,22 @@ export function payeeAddress(answers: Answers): Address {
   return mailingAddress(answers) ?? usAddress(answers);
 }
 
-/** A tax number as it goes on a form. "N/A" means the winner has none, so nothing is written. */
-export function taxNumber(value: string) {
-  return isNotApplicable(value) ? "" : value.trim();
+/**
+ * A tax number as it goes on a form, or "" if the winner does not have it. US citizens and
+ * permanent residents give an SSN on the first page. Others say on the tax page which numbers they
+ * have; a number typed and then unchecked is not used.
+ */
+export function taxNumber(answers: Answers, field: "ssn" | "itin" | "ftin") {
+  const onTaxPage = visibleSteps(answers).includes("tax");
+  const has = {
+    ssn: onTaxPage ? answers.hasSsn : answers.usCitizen === "yes",
+    itin: onTaxPage && answers.hasItin,
+    ftin: onTaxPage && answers.hasFtin,
+  }[field];
+  return has ? answers[field].trim() : "";
 }
 
 /** The US taxpayer number the winner gave: an SSN, or else an ITIN. */
 export function taxpayerId(answers: Answers) {
-  return taxNumber(answers.ssn) || taxNumber(answers.itin);
+  return taxNumber(answers, "ssn") || taxNumber(answers, "itin");
 }

@@ -23,12 +23,26 @@ interface TextFieldProps extends FieldProps {
   field: TextKey;
   label: string;
   hint?: string;
-  /** Marks the question "(optional)", or with other words in brackets, such as "if applicable". */
+  /** Marks the question "(optional)", or with other words in brackets, such as "ONLY if CMU student". */
   optional?: boolean | string;
+  /**
+   * Leave out the red asterisk on a required question, when one asterisk covers a whole group of
+   * questions instead.
+   */
+  hideRequiredMark?: boolean;
   type?: "text" | "email" | "tel" | "date";
   autoComplete?: string;
   max?: string;
   className?: string;
+}
+
+/** The red asterisk on a required question. Screen readers hear "required" from the input. */
+export function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="text-destructive">
+      {" *"}
+    </span>
+  );
 }
 
 function FieldShell({
@@ -36,6 +50,7 @@ function FieldShell({
   label,
   hint,
   optional,
+  hideRequiredMark,
   error,
   className,
   children,
@@ -44,20 +59,25 @@ function FieldShell({
   label: string;
   hint?: string | undefined;
   optional?: boolean | string | undefined;
+  hideRequiredMark?: boolean | undefined;
   error?: string | undefined;
   className?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5 text-sm", className)}>
-      <label htmlFor={id} className="font-medium">
-        {label}
-        {optional && (
-          <span className="font-normal text-muted-foreground">
-            {` (${typeof optional === "string" ? optional : "optional"})`}
-          </span>
-        )}
-      </label>
+      {/* The asterisk sits outside the label, so the question's name stays exactly its words. */}
+      <div className={cn("font-medium", error && "text-destructive")}>
+        <label htmlFor={id}>
+          {label}
+          {optional && (
+            <span className="font-normal text-muted-foreground">
+              {` (${typeof optional === "string" ? optional : "optional"})`}
+            </span>
+          )}
+        </label>
+        {!optional && !hideRequiredMark && <RequiredMark />}
+      </div>
       {hint && (
         <p id={`${id}-hint`} className="text-muted-foreground">
           {hint}
@@ -86,6 +106,7 @@ export function TextField({
   label,
   hint,
   optional,
+  hideRequiredMark,
   type = "text",
   autoComplete,
   max,
@@ -99,6 +120,7 @@ export function TextField({
       label={label}
       hint={hint}
       optional={optional}
+      hideRequiredMark={hideRequiredMark}
       error={error}
       className={className}
     >
@@ -108,6 +130,7 @@ export function TextField({
         value={answers[field]}
         max={max}
         autoComplete={autoComplete ?? "off"}
+        aria-required={optional ? undefined : true}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         onChange={(event) => update(field, event.target.value)}
@@ -119,11 +142,12 @@ export function TextField({
 /** For numbers such as SSNs. Hidden on screen unless the winner chooses to show them. */
 export function SensitiveField(
   props: Omit<TextFieldProps, "type" | "autoComplete"> & {
-    /** "text" when letters are allowed too, such as "N/A". */
+    /** "text" when letters are allowed too, as in some foreign tax numbers. */
     inputMode?: "numeric" | "text";
   },
 ) {
-  const { answers, errors, update, field, label, hint, optional, className } = props;
+  const { answers, errors, update, field, label, hint, optional, hideRequiredMark, className } =
+    props;
   const { inputMode = "numeric" } = props;
   const [visible, setVisible] = useState(false);
   const id = useId();
@@ -134,6 +158,7 @@ export function SensitiveField(
       label={label}
       hint={hint}
       optional={optional}
+      hideRequiredMark={hideRequiredMark}
       error={error}
       className={className}
     >
@@ -145,6 +170,7 @@ export function SensitiveField(
           autoComplete="off"
           spellCheck={false}
           value={answers[field]}
+          aria-required={optional ? undefined : true}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, hint, error)}
           onChange={(event) => update(field, event.target.value)}
@@ -186,10 +212,11 @@ export function SelectField({
         id={id}
         value={answers[field]}
         autoComplete="off"
+        aria-required
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, undefined, error)}
         onChange={(event) => update(field, event.target.value)}
-        className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+        className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
       >
         <option value="">{placeholder}</option>
         {choices.map((choice) => {
@@ -224,10 +251,11 @@ export function TextAreaField({
         rows={4}
         value={answers[field]}
         autoComplete="off"
+        aria-required
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         onChange={(event) => update(field, event.target.value)}
-        className="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"
+        className="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
       />
     </FieldShell>
   );
@@ -254,8 +282,12 @@ export function YesNoField({
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? `${id}-error` : undefined}
     >
-      <legend className="mb-1.5 font-medium">{label}</legend>
-      <div className="flex gap-6">
+      <legend className={cn("mb-1.5 font-medium", error && "text-destructive")}>
+        {label}
+        <RequiredMark />
+      </legend>
+      {/* Framed in red when the question needs an answer. */}
+      <div className={invalidFrame(Boolean(error), "flex gap-6")}>
         {(["yes", "no"] as const).map((choice) => (
           <label key={choice} className="flex items-center gap-2">
             <input
@@ -276,6 +308,18 @@ export function YesNoField({
         </p>
       )}
     </fieldset>
+  );
+}
+
+/**
+ * A box around choices, such as yes and no, that turns red when none is chosen. Its border is
+ * invisible otherwise, so the choices do not move.
+ */
+export function invalidFrame(invalid: boolean, className?: string) {
+  return cn(
+    "-mx-3 w-fit rounded-lg border border-transparent px-3 py-2",
+    invalid && "border-destructive bg-destructive/5",
+    className,
   );
 }
 

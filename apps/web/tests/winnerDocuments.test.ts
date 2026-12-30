@@ -53,9 +53,11 @@ const visitor: Answers = {
   citizenshipCountry: "United Kingdom",
   residenceStreet: "12 St James's Square",
   residenceCity: "London",
+  residenceState: "Greater London",
   residencePostalCode: "SW1Y 4JH",
   residenceCountry: "United Kingdom",
-  ssn: "N/A",
+  hasItin: true,
+  hasFtin: true,
   itin: "912-34-5678",
   ftin: "AB123456C",
   passportCountry: "United Kingdom",
@@ -147,7 +149,7 @@ describe("filling documents from the answers", () => {
     const field = (name: string) => form.getTextField(`topmostSubform[0].Page1[0].${name}`);
     expect(field("f_1[0]").getText()).toBe("Ada King Lovelace");
     expect(field("f_2[0]").getText()).toBe("United Kingdom");
-    expect(field("f_4[0]").getText()).toBe("London SW1Y 4JH");
+    expect(field("f_4[0]").getText()).toBe("London, Greater London SW1Y 4JH");
     expect(field("f_6[0]").getText()).toBe("5000 Forbes Ave, Apt 2");
     expect(field("f_9[0]").getText()).toBe("912-34-5678");
     expect(field("f_12[0]").getText()).toBe("01-31-2000");
@@ -159,6 +161,7 @@ describe("filling documents from the answers", () => {
     expect(form.getTextField("Last Name").getText()).toBe("Lovelace");
     expect(form.getTextField("Initial").getText()).toBe("K");
     expect(form.getTextField("ty").getText()).toBe("London");
+    expect(form.getTextField("ProvinceRegion").getText()).toBe("Greater London");
     expect(form.getTextField("ty_2").getText()).toBe("Pittsburgh");
     expect(form.getDropdown("Dropdown13").getSelected()).toEqual(["F-1 Student"]);
     expect(form.getDropdown("Dropdown12").getSelected()).toEqual([
@@ -186,8 +189,9 @@ describe("filling documents from the answers", () => {
     );
   });
 
-  it("leaves out tax numbers answered N/A", async () => {
-    const form = await fill("foreign-national", visitor);
+  it("leaves out tax numbers the winner does not have", async () => {
+    // A number typed and then unchecked is not used.
+    const form = await fill("foreign-national", { ...visitor, ssn: "123-45-6789" });
     expect(form.getTextField("Social Security Number SSN").getText()).toBeUndefined();
     expect(form.getTextField("Individual Taxpayer Identification Number ITIN").getText()).toBe(
       "912-34-5678",
@@ -195,7 +199,7 @@ describe("filling documents from the answers", () => {
   });
 
   it("marks the foreign national form when the winner has no US tax number", async () => {
-    const form = await fill("foreign-national", { ...visitor, itin: "n/a" });
+    const form = await fill("foreign-national", { ...visitor, hasItin: false });
     expect(form.getCheckBox("select if you do not have a TIN").isChecked()).toBe(true);
     expect(form.getTextField("Individual Taxpayer Identification Number ITIN").getText()).toBe(
       undefined,
@@ -207,7 +211,7 @@ describe("filling documents from the answers", () => {
     const ftin = "topmostSubform[0].Page1[0].f_10[0]";
 
     it("is checked when there is a US tax number but no FTIN", async () => {
-      const form = await fill("w8ben", { ...visitor, ftin: "N/A" });
+      const form = await fill("w8ben", { ...visitor, hasFtin: false });
       expect(form.getCheckBox(box).isChecked()).toBe(true);
       // This template stores an empty field as "".
       expect(form.getTextField(ftin).getText() ?? "").toBe("");
@@ -218,7 +222,7 @@ describe("filling documents from the answers", () => {
     });
 
     it("is not checked when there is no tax number at all", async () => {
-      const form = await fill("w8ben", { ...visitor, itin: "N/A", ftin: "N/A" });
+      const form = await fill("w8ben", { ...visitor, hasItin: false });
       expect(form.getCheckBox(box).isChecked()).toBe(false);
     });
   });

@@ -2,9 +2,10 @@ import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 import { today } from "./answers";
-import { type FieldProps, TextField } from "./fields";
+import { type FieldProps, RequiredMark, TextField } from "./fields";
 
 export function SignatureStep(props: FieldProps) {
   const { answers, errors, update } = props;
@@ -24,7 +25,10 @@ export function SignatureStep(props: FieldProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">Your signature</h3>
+          <h3 className={cn("text-base font-semibold", error && "text-destructive")}>
+            Your signature
+            <RequiredMark />
+          </h3>
           <Button
             type="button"
             variant="link"
@@ -42,12 +46,13 @@ export function SignatureStep(props: FieldProps) {
           />
         ) : (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={typedId} className="font-medium">
+            <label htmlFor={typedId} className={cn("font-medium", error && "text-destructive")}>
               Type your full name
             </label>
             <Input
               id={typedId}
               autoComplete="off"
+              aria-required
               value={answers.signature?.kind === "typed" ? answers.signature.text : ""}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
@@ -157,7 +162,7 @@ function SignaturePad({ image, invalid, errorId, onChange }: SignaturePadProps) 
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
-        className="h-40 w-full touch-none rounded-lg border border-input bg-white aria-invalid:border-destructive"
+        className="h-40 w-full touch-none rounded-lg border border-input bg-white aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
       />
       <div className="flex justify-between text-muted-foreground">
         <span>Draw with your mouse, finger, or stylus.</span>

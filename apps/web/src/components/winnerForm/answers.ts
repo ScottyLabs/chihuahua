@@ -36,8 +36,14 @@ export interface Answers {
   citizenshipCountry: string;
   residenceStreet: string;
   residenceCity: string;
+  /** Optional, since many countries have no states or provinces. */
+  residenceState: string;
   residencePostalCode: string;
   residenceCountry: string;
+  /** Which tax numbers the winner has, on the tax page. Each one checked asks for the number. */
+  hasSsn: boolean;
+  hasItin: boolean;
+  hasFtin: boolean;
   itin: string;
   ftin: string;
   passportCountry: string;
@@ -119,8 +125,12 @@ export function emptyAnswers(): Answers {
     citizenshipCountry: "",
     residenceStreet: "",
     residenceCity: "",
+    residenceState: "",
     residencePostalCode: "",
     residenceCountry: "",
+    hasSsn: false,
+    hasItin: false,
+    hasFtin: false,
     itin: "",
     ftin: "",
     passportCountry: "",
@@ -143,23 +153,24 @@ export function emptyAnswers(): Answers {
   };
 }
 
-export type StepId = "details" | "tax" | "signature";
+export type StepId = "details" | "tax" | "signature" | "review";
 
 export const STEP_TITLES: Record<StepId, string> = {
   details: "Your details",
   tax: "Tax residency",
   signature: "Signature",
+  review: "Review",
 };
 
-/** The pages this winner sees. The tax page depends on answers to the first page. */
+/**
+ * The pages this winner sees. The tax page depends on answers to the first page. The last page
+ * shows every answer for the winner to check.
+ */
 export function visibleSteps(answers: Answers): StepId[] {
   const needsTaxPage = answers.usCitizen === "no" && answers.employedByCmu === "no";
-  return needsTaxPage ? ["details", "tax", "signature"] : ["details", "signature"];
-}
-
-/** Whether an answer is "N/A", meaning the question does not apply. "NA" and "n/a" count too. */
-export function isNotApplicable(value: string) {
-  return /^n\/?a$/i.test(value.trim());
+  return needsTaxPage
+    ? ["details", "tax", "signature", "review"]
+    : ["details", "signature", "review"];
 }
 
 const DIGITS_9 = /^\d{3}-?\d{2}-?\d{4}$/;
@@ -225,22 +236,22 @@ export function validateStep(step: StepId, answers: Answers): Errors {
   if (step === "tax") {
     require("citizenshipCountry", "Enter your country of citizenship.");
     require("residenceStreet", "Enter the street address.");
-    require("residenceCity", "Enter the city or town, and state or province.");
+    require("residenceCity", "Enter the city or town.");
     require("residenceCountry", "Enter the country.");
-    // Every tax number needs an answer: the number, or "N/A" for one the winner does not have.
-    const taxNumber = (field: "ssn" | "itin" | "ftin", name: string, example?: string) => {
-      require(field, `Enter your ${name}, or "N/A" if you do not have one.`);
-      if (example && !isNotApplicable(answers[field])) {
-        check(
-          field,
-          (value) => DIGITS_9.test(value),
-          `Enter 9 digits, such as ${example}, or "N/A".`,
-        );
-      }
-    };
-    taxNumber("ssn", "Social Security number", "123-45-6789");
-    taxNumber("itin", "ITIN", "912-34-5678");
-    taxNumber("ftin", "foreign tax identification number");
+    // The winner needs at least one tax number, and gives each one they say they have.
+    if (!answers.hasSsn && !answers.hasItin && !answers.hasFtin) {
+      // Shown with the checkboxes, which have no answer of their own to attach it to.
+      errors.hasSsn = "Check at least one tax number that you have.";
+    }
+    if (answers.hasSsn) {
+      require("ssn", "Enter your Social Security number.");
+      check("ssn", (value) => DIGITS_9.test(value), "Enter 9 digits, such as 123-45-6789.");
+    }
+    if (answers.hasItin) {
+      require("itin", "Enter your ITIN.");
+      check("itin", (value) => DIGITS_9.test(value), "Enter 9 digits, such as 912-34-5678.");
+    }
+    if (answers.hasFtin) require("ftin", "Enter your foreign tax identification number.");
     require("passportCountry", "Enter the country that issued your passport.");
     require("passportNumber", "Enter your passport number.");
     require("passportExpiration", "Enter your passport's expiration date.");

@@ -152,7 +152,7 @@ Winners will be directed to a page with several questions. After completing all 
 - Initials
 - Middle name, if it appears on legal documents
 - Date of birth
-- Andrew ID, if applicable
+- Andrew ID, only if a CMU student
 - Email
 - US address
   - Address line 1
@@ -181,14 +181,15 @@ Shown only to recipients who are not US citizens or permanent residents and have
 - Country of citizenship
 - Permanent residence address
   - Street address
-  - City or town, state or province
+  - City or town
+  - State or province, if applicable
   - Postal code, if applicable
   - Country
-- Social Security number (SSN)
-- Individual taxpayer identification number (ITIN)
-- Foreign tax identification number (FTIN)
-- Each tax number is required; recipients enter "N/A" for any they do not have. "N/A" is not
-  written on the documents.
+- Tax numbers, as a checkbox for each; checking one asks for the number:
+  - Do you have a Social Security number (SSN)?
+  - Do you have an individual taxpayer identification number (ITIN)?
+  - Do you have a foreign tax identification number (FTIN)?
+  - Recipients must check at least one to continue. Numbers they do not have are left off the documents.
 - Passport issuing country
 - Passport number
 - Passport expiration date
@@ -209,6 +210,12 @@ Shown only to recipients who are not US citizens or permanent residents and have
 
 - Signature (drawn, with the option to type it instead)
 - Date
+
+### Review
+
+- Every answer the recipient gave, grouped by page, listing only the questions they were shown
+- Tax numbers show only their last four digits until the recipient chooses to see them
+- Each page has an Edit button; after editing, the recipient returns to the review, passing first through any page their changes added
 
 ## 5. Winners download and submit their documents
 

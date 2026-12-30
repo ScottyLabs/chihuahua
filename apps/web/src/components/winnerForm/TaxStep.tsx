@@ -1,3 +1,7 @@
+import { useId } from "react";
+
+import { cn } from "@/lib/utils";
+
 import {
   FCPA_GUIDANCE_URL,
   hasForeignGovernmentTies,
@@ -8,12 +12,92 @@ import {
   type FieldProps,
   FollowUp,
   Group,
+  invalidFrame,
+  RequiredMark,
   SelectField,
   SensitiveField,
   TextAreaField,
   TextField,
   YesNoField,
 } from "./fields";
+
+const TAX_NUMBERS = [
+  {
+    has: "hasSsn",
+    field: "ssn",
+    question: "Do you have a Social Security number (SSN)?",
+    label: "Social Security number (SSN)",
+    inputMode: "numeric",
+  },
+  {
+    has: "hasItin",
+    field: "itin",
+    question: "Do you have an individual taxpayer identification number (ITIN)?",
+    label: "Individual taxpayer identification number (ITIN)",
+    inputMode: "numeric",
+  },
+  {
+    has: "hasFtin",
+    field: "ftin",
+    question: "Do you have a foreign tax identification number (FTIN)?",
+    label: "Foreign tax identification number (FTIN)",
+    inputMode: "text",
+  },
+] as const;
+
+/** A checkbox for each tax number, which asks for the number once it is checked. */
+function TaxNumbers(props: FieldProps) {
+  const { answers, errors, update } = props;
+  const error = errors.hasSsn;
+  const errorId = useId();
+  const headingId = useId();
+  return (
+    // One asterisk covers the whole group: at least one number, and each one that is checked.
+    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-1.5">
+        <p id={headingId} className={cn("font-medium", error && "text-destructive")}>
+          Which tax numbers do you have?
+          <RequiredMark />
+        </p>
+        <p className="text-muted-foreground">Check each one you have. You need at least one.</p>
+      </div>
+      <div className={invalidFrame(Boolean(error), "flex w-auto flex-col gap-4")}>
+        {TAX_NUMBERS.map(({ has, field, question, label, inputMode }) => (
+          <div key={field} className="flex flex-col gap-4">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={answers[has]}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => update(has, event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              {question}
+            </label>
+            {answers[has] && (
+              <FollowUp>
+                <SensitiveField
+                  {...props}
+                  field={field}
+                  label={label}
+                  inputMode={inputMode}
+                  hideRequiredMark
+                  className="sm:max-w-sm"
+                />
+              </FollowUp>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && (
+        <p id={errorId} className="text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function TaxStep(props: FieldProps) {
   const { answers } = props;
@@ -28,36 +112,15 @@ export function TaxStep(props: FieldProps) {
         <TextField {...props} field="citizenshipCountry" label="Country of citizenship" />
         <TextField {...props} field="residenceStreet" label="Permanent residence street address" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField {...props} field="residenceCity" label="City or town, state or province" />
+          <TextField {...props} field="residenceCity" label="City or town" />
+          <TextField {...props} field="residenceState" label="State or province" optional />
           <TextField {...props} field="residencePostalCode" label="Postal code" optional />
         </div>
         <TextField {...props} field="residenceCountry" label="Country" />
       </Group>
 
       <Group title="Tax identification">
-        <p className="text-sm text-muted-foreground">
-          Enter &ldquo;N/A&rdquo; for any number you do not have.
-        </p>
-        <div className="grid gap-4 sm:max-w-sm">
-          <SensitiveField
-            {...props}
-            field="ssn"
-            label="Social Security number (SSN)"
-            inputMode="text"
-          />
-          <SensitiveField
-            {...props}
-            field="itin"
-            label="Individual taxpayer identification number (ITIN)"
-            inputMode="text"
-          />
-          <SensitiveField
-            {...props}
-            field="ftin"
-            label="Foreign tax identification number (FTIN)"
-            inputMode="text"
-          />
-        </div>
+        <TaxNumbers {...props} />
       </Group>
 
       <Group title="Passport and visa">

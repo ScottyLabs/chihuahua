@@ -40,7 +40,7 @@ export function DetailsStep(props: FieldProps) {
             max={today()}
             autoComplete="bday"
           />
-          <TextField {...props} field="andrewId" label="Andrew ID" optional="if applicable" />
+          <TextField {...props} field="andrewId" label="Andrew ID" optional="ONLY if CMU student" />
           <TextField {...props} field="email" label="Email" type="email" autoComplete="email" />
           <TextField {...props} field="phone" label="Phone number" type="tel" autoComplete="tel" />
         </div>

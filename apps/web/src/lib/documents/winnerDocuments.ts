@@ -130,7 +130,7 @@ async function fillW9(template: Template, answers: Answers) {
   const document = await PDFDocument.load(template);
   const form = document.getForm();
   const address = usAddress(answers);
-  const ssn = taxNumber(answers.ssn).replace(/\D/g, "");
+  const ssn = taxNumber(answers, "ssn").replace(/\D/g, "");
 
   setText(form, `${W9}.f1_01[0]`, legalName(answers));
   form.getCheckBox(`${W9}.Boxes3a-b_ReadOrder[0].c1_1[0]`).check(); // Individual
@@ -158,10 +158,12 @@ const W8 = "topmostSubform[0].Page1[0]";
 async function fillW8ben(template: Template, answers: Answers) {
   const document = await PDFDocument.load(template);
   const form = document.getForm();
-  const residenceCity = [answers.residenceCity, answers.residencePostalCode]
+  // Line 2 asks for the city or town, state or province, and postal code together.
+  const cityState = [answers.residenceCity, answers.residenceState]
     .map((part) => part.trim())
     .filter(Boolean)
-    .join(" ");
+    .join(", ");
+  const residenceCity = [cityState, answers.residencePostalCode.trim()].filter(Boolean).join(" ");
   // Line 4 is a mailing address that differs from the permanent residence, such as a US address.
   const mailing = mailingAddress(answers) ?? usAddress(answers);
 
@@ -178,9 +180,9 @@ async function fillW8ben(template: Template, answers: Answers) {
     answers.hasMailingAddress ? answers.mailingCountry : "United States",
   );
   setText(form, `${W8}.f_9[0]`, formatTaxId(taxpayerId(answers)));
-  setText(form, `${W8}.f_10[0]`, taxNumber(answers.ftin));
+  setText(form, `${W8}.f_10[0]`, taxNumber(answers, "ftin"));
   // 6b: an FTIN is not needed from someone who gave a US taxpayer number instead.
-  if (taxpayerId(answers) && !taxNumber(answers.ftin)) {
+  if (taxpayerId(answers) && !taxNumber(answers, "ftin")) {
     form.getCheckBox(`${W8}.c1_01[0]`).check();
   }
   setText(form, `${W8}.f_12[0]`, formatDate(answers.dateOfBirth, "-"));
@@ -201,14 +203,14 @@ async function fillForeignNational(template: Template, answers: Answers) {
   setText(form, "Last Name", answers.lastName);
   setText(form, "First Name", answers.firstName);
   setText(form, "Initial", middleInitial(answers));
-  setText(form, "Social Security Number SSN", formatTaxId(taxNumber(answers.ssn)));
+  setText(form, "Social Security Number SSN", formatTaxId(taxNumber(answers, "ssn")));
   setText(
     form,
     "Individual Taxpayer Identification Number ITIN",
-    formatTaxId(taxNumber(answers.itin)),
+    formatTaxId(taxNumber(answers, "itin")),
   );
   if (!taxpayerId(answers)) form.getCheckBox("select if you do not have a TIN").check();
-  setText(form, "Foreign Tax Identification Number", taxNumber(answers.ftin));
+  setText(form, "Foreign Tax Identification Number", taxNumber(answers, "ftin"));
   setText(form, "Date1_af_date", formatDate(answers.dateOfBirth));
   setText(form, "Email", answers.email);
   setText(form, "Employer Name", answers.currentlyEmployed === "yes" ? answers.employer : "");
@@ -223,6 +225,7 @@ async function fillForeignNational(template: Template, answers: Answers) {
   // Foreign address. The city field is named "ty".
   setText(form, "Line 1_2", answers.residenceStreet);
   setText(form, "ty", answers.residenceCity);
+  setText(form, "ProvinceRegion", answers.residenceState);
   setText(form, "Postal Code", answers.residencePostalCode);
   setText(form, "Foreign Country", answers.residenceCountry);
 

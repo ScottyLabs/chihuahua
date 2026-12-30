@@ -144,7 +144,32 @@ function cleanAnswers(saved: unknown): Answers {
       target[key] = value;
     }
   }
+  upgradeTaxNumbers(answers, values);
   return answers;
+}
+
+const TAX_NUMBER_CHECKBOXES = [
+  ["hasSsn", "ssn"],
+  ["hasItin", "itin"],
+  ["hasFtin", "ftin"],
+] as const;
+
+/**
+ * Files saved before the tax page had checkboxes have "N/A" for numbers the winner does not have.
+ * Check the box for each number they gave, and drop the "N/A".
+ */
+function upgradeTaxNumbers(answers: Answers, saved: Record<string, unknown>) {
+  for (const [has, field] of TAX_NUMBER_CHECKBOXES) {
+    if (has in saved) continue;
+    const value = answers[field].trim();
+    if (/^n\/?a$/i.test(value)) answers[field] = "";
+    // Only a winner who saw the tax page answered every tax number there.
+    else if (value && field !== "ssn") answers[has] = true;
+  }
+  // An SSN alone may come from the first page, where US citizens give it.
+  if (!("hasSsn" in saved) && answers.ssn.trim() && answers.usCitizen === "no") {
+    answers.hasSsn = true;
+  }
 }
 
 const YES_NO_FIELDS = new Set<keyof Answers>([

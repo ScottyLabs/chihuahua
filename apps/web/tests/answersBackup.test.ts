@@ -23,6 +23,31 @@ describe("saved answers", () => {
     expect(await loadAnswers(await save(), "correct horse")).toEqual(answers);
   });
 
+  it("turn N/A tax numbers from older files into checkboxes", async () => {
+    const {
+      hasSsn: _,
+      hasItin: __,
+      hasFtin: ___,
+      ...old
+    } = {
+      ...emptyAnswers(),
+      usCitizen: "no" as const,
+      employedByCmu: "no" as const,
+      ssn: "N/A",
+      itin: "912-34-5678",
+      ftin: "n/a",
+    };
+    const file = await saveAnswers(old as unknown as Answers, "correct horse", ROUNDS);
+    const loaded = await loadAnswers(file, "correct horse");
+    expect(loaded).toMatchObject({
+      hasSsn: false,
+      hasItin: true,
+      hasFtin: false,
+      ssn: "",
+      ftin: "",
+    });
+  });
+
   it("do not contain the answers in readable form", async () => {
     const file = await save();
     expect(file).not.toContain("123-45-6789");
